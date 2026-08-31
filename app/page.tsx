@@ -12,7 +12,10 @@ const examples = [
   "Give me an aggregate leadership update",
 ];
 
-const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
+const productionApiUrl = "https://skylark-signal-api.onrender.com";
+const apiBaseUrl = (
+  process.env.NEXT_PUBLIC_API_BASE_URL || (process.env.NODE_ENV === "production" ? productionApiUrl : "")
+).replace(/\/$/, "");
 
 export default function Home() {
   const [question, setQuestion] = useState("");

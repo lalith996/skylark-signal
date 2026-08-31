@@ -139,7 +139,7 @@ The production setup separates the public UI from the data API:
 
 1. Deploy the repository to Render as a Node web service with build command `corepack enable && pnpm install --frozen-lockfile && pnpm typecheck` and start command `pnpm backend:start`.
 2. Configure `MONDAY_API_TOKEN`, both board IDs, `GROQ_API_KEY`, `GROQ_MODEL`, and `FRONTEND_ORIGIN` on Render.
-3. Deploy the Next.js frontend to Vercel with `NEXT_PUBLIC_API_BASE_URL` set to the public Render service URL.
+3. Deploy the Next.js frontend to Vercel. The assignment deployment defaults to the public Render service URL; `NEXT_PUBLIC_API_BASE_URL` can override it for another environment.
 
 `MONDAY_API_TOKEN` and AI provider keys are server-only secrets. `NEXT_PUBLIC_API_BASE_URL` is intentionally public. The application requires no database or background worker.
 
