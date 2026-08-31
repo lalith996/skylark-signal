@@ -12,6 +12,8 @@ const examples = [
   "Give me an aggregate leadership update",
 ];
 
+const apiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace(/\/$/, "");
+
 export default function Home() {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -19,7 +21,7 @@ export default function Home() {
   const [connection, setConnection] = useState<{ ok: boolean; text: string }>({ ok: false, text: "Checking monday.com…" });
 
   useEffect(() => {
-    fetch("/api/health").then((response) => response.json()).then((data) => {
+    fetch(`${apiBaseUrl}/api/health`).then((response) => response.json()).then((data) => {
       if (data.ok) setConnection({ ok: true, text: `Live · ${data.deals} deals · ${data.workOrders} work orders` });
       else setConnection({ ok: false, text: data.configured ? "monday.com needs attention" : "Configuration required" });
     }).catch(() => setConnection({ ok: false, text: "Connection unavailable" }));
@@ -33,7 +35,7 @@ export default function Home() {
     setQuestion("");
     setLoading(true);
     try {
-      const response = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: nextQuestion }) });
+      const response = await fetch(`${apiBaseUrl}/api/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: nextQuestion }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "The agent could not answer.");
       setMessages((current) => [...current, { role: "assistant", result: data }]);

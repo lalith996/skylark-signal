@@ -12,7 +12,7 @@ The difficult part of the assignment is not drawing a chart. It is producing a d
 
 ```mermaid
 flowchart LR
-    U[Founder question] --> API[Next.js chat API]
+    U[Founder question in Vercel UI] --> API[Render Node API]
     API --> M[monday.com GraphQL API]
     M --> N[Normalization and quality report]
     N --> P[Constrained query planner]
@@ -21,7 +21,7 @@ flowchart LR
     R --> U
 ```
 
-The query planner supports six intents: `pipeline`, `revenue`, `sector`, `operations`, `crossBoard`, and `leadership`. If `OPENAI_API_KEY` is configured, the model can only return a strict JSON classification using those intents and the sectors found in the live data. Without that key, a deterministic parser provides the same supported workflow. In both cases, `lib/metrics.ts` owns every calculation.
+The query planner supports six intents: `pipeline`, `revenue`, `sector`, `operations`, `crossBoard`, and `leadership`. When `GROQ_API_KEY` is configured, `openai/gpt-oss-20b` can only return a strict JSON classification using those intents and the sectors found in the live data. An OpenAI key is also supported as a fallback provider. Without either key, a deterministic parser provides the same workflow. In every case, `lib/metrics.ts` owns every calculation.
 
 ### Data flow
 
@@ -29,7 +29,8 @@ The query planner supports six intents: `pipeline`, `revenue`, `sector`, `operat
 2. `lib/normalize.ts` maps columns by normalized title rather than imported column ID, parses money and dates, removes embedded header-like rows, preserves negative receivables, and builds a quality report.
 3. `lib/agent.ts` converts the question to a typed query plan. Ambiguous or unsupported questions return a clarification instead of a guessed answer.
 4. `lib/metrics.ts` filters normalized records and calculates totals, weighted pipeline, billing, receivables, sector comparisons, and operational status.
-5. `app/api/chat/route.ts` returns a structured result that the UI renders as an answer, metric cards, insights, assumptions, and caveats.
+5. `backend/server.ts` exposes the production API on Render. The equivalent Next.js routes remain available for simple local development and fallback deployments.
+6. The Vercel frontend renders the structured result as an answer, metric cards, insights, assumptions, and caveats.
 
 ## What is completed
 
@@ -67,12 +68,14 @@ The query planner supports six intents: `pipeline`, `revenue`, `sector`, `operat
 - **Next.js and TypeScript:** one deployable codebase for UI and server routes, with shared typed domain models.
 - **monday.com GraphQL API:** direct, read-only access with pagination and no dependency on a local MCP runtime in production.
 - **Plain React and CSS:** enough for a clear prototype without spending the assignment window on a component system.
-- **Optional OpenAI structured output:** useful for phrasing variation, but constrained to classification. Deterministic calculations prevent model arithmetic errors.
-- **Vercel:** simple hosting for the Next.js application and server-side environment variables.
+- **Groq structured output:** fast strict-schema interpretation through `openai/gpt-oss-20b`, constrained to classification. Deterministic calculations prevent model arithmetic errors.
+- **Render:** a small standalone Node API with secrets kept server-side.
+- **Vercel:** static frontend hosting with only the public Render API URL exposed to the browser.
 
 ## Major files
 
 - `app/page.tsx` — conversational interface and answer rendering.
+- `backend/server.ts` — standalone Render API, CORS policy, validation, and route handling.
 - `app/api/chat/route.ts` — end-to-end question request.
 - `app/api/health/route.ts` — live monday.com connectivity check.
 - `lib/monday.ts` — GraphQL client, pagination, and board reads.
@@ -100,6 +103,10 @@ MONDAY_DEALS_BOARD_ID=5030987364
 MONDAY_WORK_ORDERS_BOARD_ID=5030987387
 
 # Optional: enables the strict structured AI classifier.
+GROQ_API_KEY=
+GROQ_MODEL=openai/gpt-oss-20b
+
+# Optional alternative provider.
 OPENAI_API_KEY=
 OPENAI_MODEL=gpt-4o-mini
 ```
@@ -128,7 +135,13 @@ The smoke suite checks live board access and five conversational scenarios: pipe
 
 ## Deployment
 
-Deploy to Vercel and add the same environment variables in Project Settings. `MONDAY_API_TOKEN` and `OPENAI_API_KEY` are secrets; the board IDs are configuration. The application requires no database or background worker.
+The production setup separates the public UI from the data API:
+
+1. Deploy the repository to Render as a Node web service with build command `corepack enable && pnpm install --frozen-lockfile && pnpm typecheck` and start command `pnpm backend:start`.
+2. Configure `MONDAY_API_TOKEN`, both board IDs, `GROQ_API_KEY`, `GROQ_MODEL`, and `FRONTEND_ORIGIN` on Render.
+3. Deploy the Next.js frontend to Vercel with `NEXT_PUBLIC_API_BASE_URL` set to the public Render service URL.
+
+`MONDAY_API_TOKEN` and AI provider keys are server-only secrets. `NEXT_PUBLIC_API_BASE_URL` is intentionally public. The application requires no database or background worker.
 
 ## Example questions
 
@@ -141,7 +154,7 @@ Deploy to Vercel and add the same environment variables in Project Settings. `MO
 ## AI tools used
 
 - **OpenAI Codex:** used during implementation to inspect the supplied workbooks and assignment, validate monday.com access, write the application, run build and live integration tests, and verify the rendered workflow in a browser. All business rules remain visible in source code.
-- **OpenAI model at runtime (optional):** when configured, it classifies natural language into the strict BI query schema. It receives the question and available sector labels, not responsibility for calculating or inventing metrics. The deterministic planner is the fallback.
+- **Groq model at runtime:** classifies natural language into the strict BI query schema. It receives only the question and available sector labels—not the underlying board rows or responsibility for calculating metrics. The deterministic planner is the fallback.
 
 ## Challenges and what I would improve
 

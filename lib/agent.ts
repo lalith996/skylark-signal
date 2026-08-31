@@ -80,8 +80,20 @@ export function deterministicPlan(question: string, data: NormalizedDatasets): Q
 
 export async function createQueryPlan(question: string, data: NormalizedDatasets): Promise<QueryPlan> {
   const fallback = deterministicPlan(question, data);
-  const apiKey = process.env.OPENAI_API_KEY;
+  const groqApiKey = process.env.GROQ_API_KEY;
+  const openAiApiKey = process.env.OPENAI_API_KEY;
+  const apiKey = groqApiKey ?? openAiApiKey;
   if (!apiKey) return fallback;
+
+  const provider = groqApiKey
+    ? {
+        endpoint: "https://api.groq.com/openai/v1/chat/completions",
+        model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+      }
+    : {
+        endpoint: "https://api.openai.com/v1/chat/completions",
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      };
 
   const sectors = availableSectors(data);
   const schema = {
@@ -98,11 +110,11 @@ export async function createQueryPlan(question: string, data: NormalizedDatasets
   };
 
   try {
-    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    const response = await fetch(provider.endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        model: provider.model,
         temperature: 0,
         max_tokens: 300,
         response_format: { type: "json_schema", json_schema: { name: "bi_query_plan", strict: true, schema } },
