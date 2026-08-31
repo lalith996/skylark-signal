@@ -2,6 +2,8 @@
 
 Skylark Signal is a read-only conversational business intelligence prototype for Skylark Drones. It reads the Deals and Work Orders boards from monday.com at request time, normalizes the imported data, maps a question to a small supported BI intent, and calculates the answer with deterministic code.
 
+**Live application:** [skylark-signal-lalith.vercel.app](https://skylark-signal-lalith.vercel.app)
+
 ## Problem understanding
 
 The difficult part of the assignment is not drawing a chart. It is producing a defensible answer when the source data is incomplete and the two boards do not share a safe join key. This implementation keeps query interpretation separate from calculations: an optional language model may create a structured query plan, but it never calculates business metrics. The metric engine works from normalized monday.com records and exposes assumptions and data-quality caveats with the answer.
